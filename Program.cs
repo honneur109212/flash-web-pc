@@ -153,6 +153,3 @@ namespace FlashWebPC
         private async void AjouterOnglet()
         {
             TabPage page = new TabPage("Accueil");
-            WebView2 wv = new WebView2 { Dock = DockStyle.Fill };
-            page.Controls.Add(wv);
-            tabControl.TabPages.Add(page);
