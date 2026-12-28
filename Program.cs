@@ -116,12 +116,7 @@ namespace FlashWebPC
             btnReload.Click += (s, e) => { var w = GetCurrentWebView(); if (w != null && w.CoreWebView2 != null) w.Reload(); };
             btnHome.Click += (s, e) => { var w = GetCurrentWebView(); if (w != null && w.CoreWebView2 != null) { urlInput.Text = ""; w.NavigateToString(GetHomeHtml()); } };
             btnNewTab.Click += (s, e) => AjouterOnglet();
-            btnCloseTab.Click += (s, e) => {
-                if (tabControl.TabPages.Count > 1 && tabControl.SelectedTab != null)
-                {
-                    tabControl.TabPages.Remove(tabControl.SelectedTab);
-                }
-            };
+            btnCloseTab.Click += (s, e) => { if (tabControl.TabPages.Count > 1 && tabControl.SelectedTab != null) tabControl.TabPages.Remove(tabControl.SelectedTab); };
 
             btnAddFav.Click += (s, e) => {
                 string url = urlInput.Text.Trim();
@@ -133,19 +128,8 @@ namespace FlashWebPC
                 }
             };
 
-            favorisBox.SelectedIndexChanged += (s, e) => {
-                if (favorisBox.SelectedIndex > 0 && favorisBox.SelectedItem != null)
-                {
-                    ChargerUrl(favorisBox.SelectedItem.ToString());
-                }
-            };
-
-            ecoCheck.CheckedChanged += (s, e) => {
-                modeEcoActif = ecoCheck.Checked;
-                var w = GetCurrentWebView();
-                if (w != null && w.CoreWebView2 != null) w.Reload();
-            };
-
+            favorisBox.SelectedIndexChanged += (s, e) => { if (favorisBox.SelectedIndex > 0 && favorisBox.SelectedItem != null) ChargerUrl(favorisBox.SelectedItem.ToString()); };
+            ecoCheck.CheckedChanged += (s, e) => { modeEcoActif = ecoCheck.Checked; var w = GetCurrentWebView(); if (w != null && w.CoreWebView2 != null) w.Reload(); };
             tabControl.SelectedIndexChanged += (s, e) => {
                 var w = GetCurrentWebView();
                 if (w != null && w.Source != null)
@@ -155,16 +139,20 @@ namespace FlashWebPC
                 }
             };
 
-            urlInput.KeyDown += (s, e) => {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    e.SuppressKeyPress = true;
-                    ChargerUrl(urlInput.Text);
-                }
-            };
-
+            urlInput.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; ChargerUrl(urlInput.Text); } };
             Load += (s, e) => AjouterOnglet();
         }
 
         private WebView2 GetCurrentWebView()
         {
+            if (tabControl.SelectedTab != null && tabControl.SelectedTab.Controls.Count > 0)
+                return tabControl.SelectedTab.Controls[0] as WebView2;
+            return null;
+        }
+
+        private async void AjouterOnglet()
+        {
+            TabPage page = new TabPage("Accueil");
+            WebView2 wv = new WebView2 { Dock = DockStyle.Fill };
+            page.Controls.Add(wv);
+            tabControl.TabPages.Add(page);
