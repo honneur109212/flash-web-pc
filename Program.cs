@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -18,10 +20,12 @@ static class Program
 
 public class BrowserForm : Form
 {
-    private readonly WebView2 webView = new WebView2();
+    private readonly TabControl tabControl = new TabControl();
     private readonly TextBox urlInput = new TextBox();
     private readonly CheckBox ecoCheck = new CheckBox();
+    private readonly ComboBox favorisBox = new ComboBox();
     private bool modeEcoActif = true;
+    private readonly string fichierFavoris = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FlashWeb_favoris.txt");
 
     private const string HomeHtml = """
     <!DOCTYPE html>
@@ -36,8 +40,7 @@ public class BrowserForm : Form
       .titre { font-size: 26px; font-weight: 800; margin: 6px 0 0 0; }
       .globe { font-size: 52px; }
       .shortcuts { display: flex; justify-content: space-between; text-align: center; margin-bottom: 28px; }
-      .shortcut { text-decoration: none; color: #2D3748; font-size: 13px; font-weight: 600; width: 18%; transition: transform .15s; }
-      .shortcut:hover { transform: translateY(-3px); }
+      .shortcut { text-decoration: none; color: #2D3748; font-size: 13px; font-weight: 600; width: 18%; }
       .icon { width: 54px; height: 54px; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; font-size: 24px; font-weight: bold; color: white; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
       .eco-card { background: #EBF4FF; border: 1px solid #BEE3F8; border-radius: 16px; padding: 18px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
       .eco-title { font-weight: bold; font-size: 16px; color: #2A4365; margin: 0 0 4px 0; }
@@ -56,7 +59,7 @@ public class BrowserForm : Form
             <p class="bonjour">Bonjour</p>
             <h1 class="titre">Que souhaitez-vous explorer aujourd'hui ?</h1>
           </div>
-          <div class="globe">🌐</div>
+          <div class="globe">⚡</div>
         </div>
         <div class="shortcuts">
           <a class="shortcut" href="https://google.com"><div class="icon" style="background:#fff;color:#EA4335;">G</div>Google</a>
@@ -70,18 +73,18 @@ public class BrowserForm : Form
             <div style="font-size:28px;">🍃</div>
             <div>
               <p class="eco-title">Mode Éco (Petite connexion)</p>
-              <p class="eco-desc">Utilisez la case « Mode Éco » en haut à droite pour bloquer les images lourdes et accélérer le chargement.</p>
+              <p class="eco-desc">Cochez « Mode Éco » en haut à droite pour bloquer les images lourdes et accélérer le chargement.</p>
             </div>
           </div>
         </div>
         <div class="news-header"><h3>À la une</h3></div>
         <a class="news-item" href="https://google.com">
           <div class="news-thumb">💻</div>
-          <div><p class="news-title">FlashWeb PC : navigation ultra-rapide sur petite connexion</p><p class="news-meta">Technologie • Mode Éco prêt</p></div>
+          <div><p class="news-title">FlashWeb PC : navigation multi-onglets ultra-rapide</p><p class="news-meta">Technologie • Mode Éco intégré</p></div>
         </a>
         <a class="news-item" href="https://google.com">
           <div class="news-thumb">⚡</div>
-          <div><p class="news-title">Astuces pour réduire sa consommation de mégas sur ordinateur</p><p class="news-meta">Conseils • Réseau</p></div>
+          <div><p class="news-title">Astuces pour réduire sa consommation de mégas</p><p class="news-meta">Conseils • Réseau</p></div>
         </a>
       </div>
     </body>
@@ -91,21 +94,29 @@ public class BrowserForm : Form
     public BrowserForm()
     {
         Text = "FlashWeb PC";
-        Width = 1150;
-        Height = 760;
+        Width = 1200;
+        Height = 780;
         StartPosition = FormStartPosition.CenterScreen;
 
-        Panel topBar = new Panel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(6), BackColor = Color.FromArgb(227, 240, 255) };
+        Panel topBar = new Panel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(6), BackColor = Color.FromArgb(227, 240, 255) };
 
-        Button btnBack = new Button { Text = "←", Dock = DockStyle.Left, Width = 38, FlatStyle = FlatStyle.Flat };
-        Button btnForward = new Button { Text = "→", Dock = DockStyle.Left, Width = 38, FlatStyle = FlatStyle.Flat };
-        Button btnReload = new Button { Text = "↻", Dock = DockStyle.Left, Width = 38, FlatStyle = FlatStyle.Flat };
-        Button btnHome = new Button { Text = "🏠", Dock = DockStyle.Left, Width = 38, FlatStyle = FlatStyle.Flat };
+        Button btnBack = new Button { Text = "←", Dock = DockStyle.Left, Width = 36, FlatStyle = FlatStyle.Flat };
+        Button btnForward = new Button { Text = "→", Dock = DockStyle.Left, Width = 36, FlatStyle = FlatStyle.Flat };
+        Button btnReload = new Button { Text = "↻", Dock = DockStyle.Left, Width = 36, FlatStyle = FlatStyle.Flat };
+        Button btnHome = new Button { Text = "🏠", Dock = DockStyle.Left, Width = 36, FlatStyle = FlatStyle.Flat };
+        Button btnNewTab = new Button { Text = "+ Onglet", Dock = DockStyle.Left, Width = 72, FlatStyle = FlatStyle.Flat, BackColor = Color.White };
+        Button btnCloseTab = new Button { Text = "✕", Dock = DockStyle.Left, Width = 32, FlatStyle = FlatStyle.Flat };
+
+        Button btnAddFav = new Button { Text = "⭐", Dock = DockStyle.Right, Width = 36, FlatStyle = FlatStyle.Flat };
+        favorisBox.Dock = DockStyle.Right;
+        favorisBox.Width = 150;
+        favorisBox.DropDownStyle = ComboBoxStyle.DropDownList;
 
         ecoCheck.Text = "🍃 Mode Éco";
         ecoCheck.Checked = true;
+        ecoCheck.AutoSize = true;
+        ecoCheck.Padding = new Padding(8, 5, 6, 0);
         ecoCheck.Dock = DockStyle.Right;
-        ecoCheck.Width = 105;
         ecoCheck.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         ecoCheck.ForeColor = Color.FromArgb(43, 108, 176);
 
@@ -114,24 +125,64 @@ public class BrowserForm : Form
         urlInput.PlaceholderText = "Rechercher ou entrer une adresse web...";
 
         topBar.Controls.Add(urlInput);
+        topBar.Controls.Add(btnAddFav);
+        topBar.Controls.Add(favorisBox);
         topBar.Controls.Add(ecoCheck);
+        topBar.Controls.Add(btnCloseTab);
+        topBar.Controls.Add(btnNewTab);
         topBar.Controls.Add(btnHome);
         topBar.Controls.Add(btnReload);
         topBar.Controls.Add(btnForward);
         topBar.Controls.Add(btnBack);
 
-        webView.Dock = DockStyle.Fill;
-        Controls.Add(webView);
+        tabControl.Dock = DockStyle.Fill;
+        Controls.Add(tabControl);
         Controls.Add(topBar);
 
-        btnBack.Click += (s, e) => { if (webView.CanGoBack) webView.GoBack(); };
-        btnForward.Click += (s, e) => { if (webView.CanGoForward) webView.GoForward(); };
-        btnReload.Click += (s, e) => webView.Reload();
-        btnHome.Click += (s, e) => { urlInput.Text = ""; webView.NavigateToString(HomeHtml); };
+        ChargerFavoris();
+
+        btnBack.Click += (s, e) => { var w = GetCurrentWebView(); if (w?.CoreWebView2 != null && w.CanGoBack) w.GoBack(); };
+        btnForward.Click += (s, e) => { var w = GetCurrentWebView(); if (w?.CoreWebView2 != null && w.CanGoForward) w.GoForward(); };
+        btnReload.Click += (s, e) => { var w = GetCurrentWebView(); if (w?.CoreWebView2 != null) w.Reload(); };
+        btnHome.Click += (s, e) => { var w = GetCurrentWebView(); if (w?.CoreWebView2 != null) { urlInput.Text = ""; w.NavigateToString(HomeHtml); } };
+        btnNewTab.Click += (s, e) => AjouterOnglet();
+        btnCloseTab.Click += (s, e) => {
+            if (tabControl.TabPages.Count > 1 && tabControl.SelectedTab != null)
+            {
+                tabControl.TabPages.Remove(tabControl.SelectedTab);
+            }
+        };
+
+        btnAddFav.Click += (s, e) => {
+            string url = urlInput.Text.Trim();
+            if (!string.IsNullOrEmpty(url) && !favorisBox.Items.Contains(url))
+            {
+                favorisBox.Items.Add(url);
+                File.AppendAllLines(fichierFavoris, new[] { url });
+                MessageBox.Show("Site ajouté aux favoris !", "FlashWeb PC");
+            }
+        };
+
+        favorisBox.SelectedIndexChanged += (s, e) => {
+            if (favorisBox.SelectedIndex > 0 && favorisBox.SelectedItem != null)
+            {
+                ChargerUrl(favorisBox.SelectedItem.ToString()!);
+            }
+        };
 
         ecoCheck.CheckedChanged += (s, e) => {
             modeEcoActif = ecoCheck.Checked;
-            webView.Reload();
+            var w = GetCurrentWebView();
+            if (w?.CoreWebView2 != null) w.Reload();
+        };
+
+        tabControl.SelectedIndexChanged += (s, e) => {
+            var w = GetCurrentWebView();
+            if (w?.Source != null)
+            {
+                string src = w.Source.ToString();
+                urlInput.Text = (src.StartsWith("about:") || src.StartsWith("data:")) ? "" : src;
+            }
         };
 
         urlInput.KeyDown += (s, e) => {
@@ -142,32 +193,18 @@ public class BrowserForm : Form
             }
         };
 
-        Load += async (s, e) => {
-            await webView.EnsureCoreWebView2Async();
-            webView.CoreWebView2.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Image);
-            webView.CoreWebView2.WebResourceRequested += (sender, args) => {
-                if (modeEcoActif)
-                {
-                    args.Response = webView.CoreWebView2.Environment.CreateWebResourceResponse(null, 403, "Blocked", "");
-                }
-            };
-            webView.SourceChanged += (sender, args) => {
-                string src = webView.Source.ToString();
-                if (!src.StartsWith("about:") && !src.StartsWith("data:"))
-                    urlInput.Text = src;
-            };
-            webView.NavigateToString(HomeHtml);
-        };
+        Load += (s, e) => AjouterOnglet();
     }
 
-    private void ChargerUrl(string saisie)
+    private WebView2? GetCurrentWebView()
     {
-        string url = saisie.Trim();
-        if (string.IsNullOrEmpty(url)) return;
-        if (!url.StartsWith("http://") && !url.StartsWith("https://"))
-        {
-            url = url.Contains('.') ? "https://" + url : "https://google.com" + Uri.EscapeDataString(url);
-        }
-        webView.CoreWebView2.Navigate(url);
+        if (tabControl.SelectedTab != null && tabControl.SelectedTab.Controls.Count > 0)
+            return tabControl.SelectedTab.Controls[0] as WebView2;
+        return null;
     }
-}
+
+    private async void AjouterOnglet()
+    {
+        TabPage page = new TabPage("Accueil");
+        WebView2 wv = new WebView2 { Dock = DockStyle.Fill };
+        page.Controls.Add(wv);
