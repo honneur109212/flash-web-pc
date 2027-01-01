@@ -4,6 +4,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -13,10 +16,11 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Compiler FlashWeb.exe
-        run: dotnet publish FlashWeb.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o output
-      - name: Sauvegarder FlashWeb PC
-        uses: actions/upload-artifact@v4
+      - name: Compiler FlashWeb.exe léger
+        run: dotnet publish FlashWeb.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o output
+      - name: Publier en téléchargement direct
+        uses: softprops/action-gh-release@v2
         with:
-          name: FlashWeb-PC-Windows
-          path: output/FlashWeb.exe
+          tag_name: v1.0
+          name: FlashWeb PC v1.0
+          files: output/FlashWeb.exe
